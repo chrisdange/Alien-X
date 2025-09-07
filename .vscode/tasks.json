@@ -1,0 +1,11 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "type": "shell",
+      "label": "Set all car prices to moderate values",
+      "command": "npx prisma db pull && npx prisma studio",
+      "isBackground": false
+    }
+  ]
+}

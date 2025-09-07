@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "Payment" ALTER COLUMN "userId" DROP NOT NULL,
+ALTER COLUMN "carId" DROP NOT NULL;

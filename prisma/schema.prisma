@@ -1,0 +1,211 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model ContactMessage {
+  id        String   @id @default(uuid())
+  name      String
+  email     String
+  message   String
+  createdAt DateTime @default(now())
+}
+
+model User {
+  id          String             @id @default(uuid())
+  clerkUserId String             @unique
+  email       String             @unique
+  name        String?
+  imageUrl    String?
+  phone       String?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  role        UserRole           @default(USER)
+  payments    Payment[]
+  testDrives  TestDriveBooking[]
+  savedCars   UserSavedCar[]
+}
+
+model Car {
+  id                String             @id @default(uuid())
+  make              String
+  model             String
+  year              Int
+  price             Decimal            @db.Decimal(10, 2)
+  mileage           Int
+  color             String
+  fuelType          String
+  transmission      String
+  bodyType          String
+  seats             Int?
+  description       String
+  status            CarStatus          @default(AVAILABLE)
+  featured          Boolean            @default(false)
+  images            String[]
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  stockQuantity     Int                @default(1)
+  payments          Payment[]
+  testDriveBookings TestDriveBooking[]
+  savedBy           UserSavedCar[]
+
+  @@index([make, model])
+  @@index([bodyType])
+  @@index([price])
+  @@index([year])
+  @@index([status])
+  @@index([fuelType])
+  @@index([featured])
+}
+
+model DealershipInfo {
+  id           String        @id @default(uuid())
+  name         String        @default("Rentify Motors")
+  address      String        @default("69 Car Street, Autoville, CA 69420")
+  phone        String        @default("+1 (555) 123-4567")
+  email        String        @default("contact@rentify.com")
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  workingHours WorkingHour[]
+}
+
+model WorkingHour {
+  id           String         @id @default(uuid())
+  dealershipId String
+  dayOfWeek    DayOfWeek
+  openTime     String
+  closeTime    String
+  isOpen       Boolean        @default(true)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  dealership   DealershipInfo @relation(fields: [dealershipId], references: [id], onDelete: Cascade)
+
+  @@unique([dealershipId, dayOfWeek])
+  @@index([dealershipId])
+  @@index([dayOfWeek])
+  @@index([isOpen])
+}
+
+model UserSavedCar {
+  id      String   @id @default(uuid())
+  userId  String
+  carId   String
+  savedAt DateTime @default(now())
+  car     Car      @relation(fields: [carId], references: [id], onDelete: Cascade)
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, carId])
+  @@index([userId])
+  @@index([carId])
+}
+
+model TestDriveBooking {
+  id                 String             @id @default(uuid())
+  carId              String
+  userId             String
+  bookingDate        DateTime           @db.Date
+  startTime          String
+  endTime            String
+  status             BookingStatus      @default(PENDING)
+  notes              String?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  deliveryAddress    String?
+  deliveryStatus     DeliveryStatus     @default(PENDING)
+  deliveryPreference DeliveryPreference @default(PICKUP)
+  car                Car                @relation(fields: [carId], references: [id])
+  user               User               @relation(fields: [userId], references: [id])
+
+  @@index([carId])
+  @@index([userId])
+  @@index([bookingDate])
+  @@index([status])
+  @@index([deliveryStatus])
+}
+
+model Payment {
+  id        String        @id @default(uuid())
+  userId    String?
+  carId     String?
+  amount    Decimal       @db.Decimal(10, 2)
+  currency  String        @default("ngn")
+  status    PaymentStatus @default(PENDING)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  car       Car?          @relation(fields: [carId], references: [id], onDelete: Cascade)
+  user      User?         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([carId])
+}
+
+model AdminNotification {
+  id        String   @id @default(uuid())
+  type      String   // 'info', 'success', 'warning', 'error'
+  title     String
+  message   String
+  actionUrl String?  @map("action_url")
+  metadata  Json?    @default("{}")
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([createdAt(sort: Desc)])
+  @@index([read])
+  @@index([type])
+  @@map("admin_notifications")
+}
+
+enum DeliveryStatus {
+  PENDING
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+}
+
+enum DeliveryPreference {
+  PICKUP
+  DELIVERY
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum CarStatus {
+  AVAILABLE
+  UNAVAILABLE
+  SOLD
+}
+
+enum DayOfWeek {
+  MONDAY
+  TUESDAY
+  WEDNESDAY
+  THURSDAY
+  FRIDAY
+  SATURDAY
+  SUNDAY
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  CANCELLED
+  REFUNDED
+}
